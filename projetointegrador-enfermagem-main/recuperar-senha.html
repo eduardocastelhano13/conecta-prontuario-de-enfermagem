@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>CONECTA – Recuperar senha</title>
+    <link rel="icon" href="../assets/logo.png" />
+    <link rel="stylesheet" href="../css/base.css" />
+    <link rel="stylesheet" href="../css/login.css" />
+  </head>
+  <body class="pagina-auth">
+    <div class="auth">
+      <aside class="auth-marca">
+        <div class="auth-marca__conteudo">
+          <img class="auth-marca__logo" src="../assets/logo.png" alt="CONECTA" />
+          <p class="auth-marca__frase">Cuidado, conhecimento e tecnologia conectados.</p>
+          <p class="auth-marca__sub">Prontuário Digital de Enfermagem</p>
+        </div>
+      </aside>
+      <main class="auth-painel">
+        <section class="auth-palco">
+          <div class="auth-form">
+            <header class="auth-cab">
+              <h1 id="titulo">Recuperar senha</h1>
+            </header>
+            <form id="solicitar" aria-labelledby="titulo" hidden>
+              <p>Informe o e-mail cadastrado para receber o link. Se você usa apenas o RA, peça ajuda ao seu professor ou à coordenação.</p>
+              <div class="auth-campo">
+                <label class="sr" for="email">E-mail cadastrado</label>
+                <input id="email" type="email" autocomplete="email" placeholder="E-mail cadastrado" required />
+              </div>
+              <button class="auth-btn auth-btn--primario" type="submit">Enviar link</button>
+            </form>
+            <form id="redefinir" aria-labelledby="titulo" hidden>
+              <div class="auth-campo">
+                <label class="sr" for="nova-senha">Nova senha</label>
+                <input id="nova-senha" type="password" autocomplete="new-password" minlength="8" placeholder="Nova senha (mínimo 8 caracteres)" required />
+              </div>
+              <div class="auth-campo">
+                <label class="sr" for="confirmar-senha">Confirmar nova senha</label>
+                <input id="confirmar-senha" type="password" autocomplete="new-password" minlength="8" placeholder="Confirmar nova senha" required />
+              </div>
+              <button class="auth-btn auth-btn--primario" type="submit">Salvar nova senha</button>
+            </form>
+            <p class="auth-msg" id="status" role="status" aria-live="polite"></p>
+            <p class="auth-troca"><a class="auth-link" href="../index.html">Voltar ao login</a></p>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
+    <script src="../js/config.js"></script>
+    <script src="../js/recuperar-senha.js"></script>
+  </body>
+</html>

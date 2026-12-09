@@ -1,0 +1,18 @@
+.env
+.env.*
+!.env.example
+node_modules/
+supabase/.temp/
+supabase/.branches/
+
+# Arquivos locais e material sensível
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
+*.sql.gz
+*.dump
+*.bak
+.DS_Store
+Thumbs.db

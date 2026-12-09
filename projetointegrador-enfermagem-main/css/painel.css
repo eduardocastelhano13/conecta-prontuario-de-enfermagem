@@ -1,0 +1,189 @@
+/* Estruturas Comuns de Painel */
+.topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 32px;
+  background: var(--marinho);
+  color: var(--creme);
+}
+
+.topo h1 {
+  font-size: 1.9rem;
+  color: var(--creme);
+}
+
+.topo p {
+  margin: 0;
+  font-size: 0.95rem;
+  opacity: 0.85;
+}
+
+.topo .btn {
+  height: 42px;
+  font-size: 1rem;
+}
+
+.conteudo {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 36px 24px 64px;
+}
+
+.conteudo h2 {
+  font-size: 2.2rem;
+  margin-bottom: 20px;
+}
+
+.conteudo h3 {
+  font-size: 1.4rem;
+  margin: 32px 0 12px;
+}
+
+.voltar {
+  display: inline-block;
+  margin-bottom: 16px;
+  font-weight: 700;
+}
+
+.vazio {
+  padding: 24px 0;
+  opacity: 0.75;
+  font-style: italic;
+}
+
+.grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 24px;
+}
+
+/* Pacientes & Avatares */
+.paciente {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.paciente h3 {
+  margin: 0 0 4px;
+  font-size: 1.5rem;
+  font-style: italic;
+}
+
+.paciente h2 {
+  margin: 0;
+}
+
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  object-fit: cover;
+  font:
+    800 2.2rem "League Spartan",
+    sans-serif;
+  color: var(--marinho);
+  box-shadow: inset 0 0 0 2px rgba(10, 46, 91, 0.1);
+}
+
+.avatar.f {
+  background: var(--fem);
+}
+.avatar.m {
+  background: var(--masc);
+}
+
+/* Selos e Badges */
+.selo {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 4px;
+  padding: 3px 12px;
+  border-radius: 99px;
+  background: var(--erro);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* Filtros */
+.filtro {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0 20px;
+}
+
+.filtro select {
+  flex: 1 1 300px;
+  height: 46px;
+  padding: 0 14px;
+  border: 2px solid var(--linha);
+  border-radius: 10px;
+  background: var(--cartao);
+  font: inherit;
+  color: var(--marinho);
+  cursor: pointer;
+}
+
+.filtro select:focus {
+  outline: none;
+  border-color: var(--azul);
+}
+
+/* Listas */
+.lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lista li {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--linha);
+}
+
+.lista a {
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.lista a:hover {
+  text-decoration: underline;
+}
+
+.lista small {
+  display: block;
+  opacity: 0.75;
+  margin-top: 2px;
+}
+
+.texto {
+  white-space: pre-wrap;
+  max-width: 75ch;
+}
+
+.aviso {
+  padding: 14px 18px;
+  border-left: 5px solid var(--erro);
+  border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--erro) 8%, transparent);
+  margin: 16px 0;
+}
+
+.marcadores {
+  margin: 0;
+  padding-left: 22px;
+  max-width: 75ch;
+}
+
+.marcadores li {
+  margin-bottom: 8px;
+}
