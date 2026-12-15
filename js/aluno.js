@@ -1107,7 +1107,7 @@
       <div class="home-aluno">
         <header class="aluno-topo">
           <div class="aluno-topo__marca" aria-hidden="true">${ico("capelo")}</div>
-          <div class="aluno-topo__texto"><h1>Bem-vindo de volta, ${esc(nomeBonito)}.</h1><p>Acompanhe seus estudos e suas atividades.</p></div>
+          <div class="aluno-topo__texto"><h1>Bem-vindo de volta, ${esc(nomeBonito)}.</h1><p>Acompanhe seus estudos e suas atividades.</p><a class="entrar-codigo" href="#/turmas">Entrar em uma turma com código →</a></div>
           ${chipHoje()}
         </header>
 

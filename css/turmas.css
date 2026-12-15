@@ -6,6 +6,20 @@
   border-radius: 16px;
   overflow-wrap: anywhere;
 }
+.turmas {max-width: 1060px; margin: 0 auto;}
+.turma-intro {padding: 1.2rem 0 .35rem;}
+.turma-intro h1 {margin: 0 0 .55rem; font-size: clamp(1.65rem, 3vw, 2.4rem); color: #003d85; line-height: 1.12;}
+.turma-intro p {margin: 0; color: #42576a; line-height: 1.5;}
+.turma-grade {display:grid; gap:1rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,410px),1fr)); align-items:start;}
+.turma-grade .turma-card {margin: 0; border-top: 4px solid #0f7b6c;}
+.turma-convite, .turma-atual {display:flex; flex-wrap:wrap; align-items:center; gap:.6rem;}
+.turma-atual {background:#fff; color:#003d85; border:1px solid #cbe4e3; padding:.85rem 1.15rem; border-radius:14px; margin-bottom:1rem; overflow-wrap:anywhere;}
+.turma-atual strong {font-size:1.15rem; margin-right:auto;}
+.turma-atual a, .turma-geral {font-weight:bold; color:#005a58; text-decoration:underline; padding:.5rem 0;}
+.turma-geral {display:inline-block; margin:1rem 0;}
+.aluno-topo .entrar-codigo {display:inline-block; color:inherit; font-weight:bold; margin-top:.55rem; text-decoration:underline;}
+.turma-card a.btn {text-decoration:none;}
+.turma-form [name=valor] {min-width:0;}
 .turma-form, .turma-card .botoes {
   display: flex;
   flex-wrap: wrap;

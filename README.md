@@ -40,12 +40,12 @@ Uma plataforma com ambientes específicos para alunos e professores, permitindo 
 
 ## Turmas e atividades
 
-1. No painel do professor, abra **Turmas**, dê um nome à turma e clique em **Criar turma**. Compartilhe o código de 12 caracteres apenas com a turma.
+1. Após o login do professor, a primeira tela é **Minhas turmas**. Dê um nome à turma, clique em **Criar turma** e use **Copiar código** para compartilhar os 12 caracteres com os alunos.
 2. No painel do aluno, abra **Turmas**, informe o código e clique em **Entrar na turma**. Repetir a entrada com o mesmo código mantém uma única matrícula.
-3. No cartão da turma, clique em **Nova atividade**. O campo **Publicar para** vem preenchido com a turma. Você também pode escolher um aluno ou todos os alunos do sistema. Confira o público antes de publicar, pois ele fica fixo.
+3. Clique em **Gerenciar turma** para abrir o painel da turma escolhida. As novas atividades usam essa turma por padrão e permitem selecionar um integrante individualmente. Para publicar para todos os alunos do sistema, use o **painel geral** na tela de escolha. O público fica fixo após a publicação.
 4. Abra **Desempenho** no cartão para consultar as respostas de múltipla escolha dos integrantes. O relatório inclui provas gerais e individuais e exclui provas de outras turmas. Os envios escritos ficam em **Entregas** na atividade.
 
-Quem entrar depois também verá as atividades anteriores daquela turma. As atividades criadas antes da implantação continuam gerais. Pacientes e casos clínicos permanecem no cadastro compartilhado.
+Use **Trocar turma** para voltar à lista. Quem entrar depois também verá as atividades anteriores daquela turma. Atividades gerais e lembretes gerais aparecem em todas as turmas. Atividades individuais acompanham o aluno nas turmas das quais ele participa. Pacientes e casos clínicos permanecem no cadastro compartilhado.
 
 Em outra instalação que já tenha o esquema do CONECTA e as notificações, aplique [turmas.sql](database/turmas.sql) uma única vez antes de atualizar os painéis. A migração guarda uma cópia das atividades e das políticas do esquema público em `conecta_interno`. Faça um backup completo do ambiente antes de migrar.
 

@@ -4,6 +4,14 @@
   if (!perfil) return;
 
   const tela = document.getElementById("tela");
+  const contexto = new URLSearchParams(location.search).get("turma");
+  let selecionada = null;
+  let integrantes = new Set();
+  const naTurma = aluno => !selecionada || integrantes.has(aluno.id);
+  const daTurma = a => !selecionada || (a.turma_id ? a.turma_id === selecionada.id :
+    !a.destinatario_aluno || integrantes.has(a.destinatario_aluno));
+  const lembreteVisivel = l => !selecionada || !l.aluno_id || integrantes.has(l.aluno_id);
+  const publicoDaAtividade = async id => (await Turmas.destinatarios(id)).filter(naTurma);
   const primeiro = perfil.nome.trim().split(/\s+/)[0];
   const nomeBonito = primeiro.charAt(0).toUpperCase() + primeiro.slice(1);
   document.getElementById("nome").textContent = perfil.nome;
@@ -81,7 +89,7 @@
       jaMostrou = !!sessionStorage.getItem(CHAVE_BOAS_VINDAS);
       if (!jaMostrou) sessionStorage.setItem(CHAVE_BOAS_VINDAS, "1");
     } catch (e) {}
-    if (jaMostrou) {
+    if (jaMostrou || contexto) {
       raiz.classList.remove("boas-vindas-ativa");
       return;
     }
@@ -516,9 +524,9 @@
           n: "aluno_id",
           r: "Para quem",
           t: "select",
-          vazio: "Todos os alunos (lembrete geral)",
+          vazio: "Todos os alunos do sistema (lembrete geral)",
           val: l.aluno_id,
-          opts: alunos.map((a) => [a.id, a.nome]),
+          opts: alunos.filter(naTurma).map((a) => [a.id, a.nome]),
         },
       ],
       aoEnviar: async (v) => {
@@ -741,7 +749,7 @@
   function menu(rota) {
     const itens = [
       ["", "inicio", "Início", "Início"],
-      ["turmas", "turmas", "Turmas", "Turmas"],
+      ["turmas", "turmas", "Trocar turma", "Turmas"],
       ["pacientes", "pacientes", "Pacientes", "Pacientes"],
       ["casos", "casos", "Casos clínicos", "Casos"],
       ["ucs", "ucs", "Unidades curriculares", "Unidades"],
@@ -758,15 +766,20 @@
             ? "ucs"
             : rota;
     document.getElementById("nav").innerHTML = itens
+      .filter(([r]) => contexto || r === "turmas")
       .map(
         ([r, i, t, curto]) =>
-          `<a href="#/${r}" class="${r === atual ? "ativo" : ""}" ${r === atual ? 'aria-current="page"' : ""}>${ico(i)}<span class="rot-longo">${t}</span><span class="rot-curto" aria-hidden="true">${curto}</span></a>`,
+          `<a href="${r==="turmas" ? "professor.html" : "#/"+r}" class="${r === atual ? "ativo" : ""}" ${r === atual ? 'aria-current="page"' : ""}>${ico(i)}<span class="rot-longo">${!contexto?"Minhas turmas":t}</span><span class="rot-curto" aria-hidden="true">${curto}</span></a>`,
       )
       .join("");
   }
 
   async function inicio() {
     const desde = new Date(Date.now() - 60 * 864e5).toISOString();
+    const recentes = db.from("atendimentos").select(
+      "id, autor_id, data_atendimento, casos_clinicos(id, titulo, pacientes(nome, sexo, avatar_url)), perfis(nome)",
+    );
+    if (selecionada) recentes.in("autor_id", integrantes.size ? [...integrantes] : ["00000000-0000-0000-0000-000000000000"]);
     const [pac, ucs, casos, atd, alunos, lem, ativ] = await Promise.all([
       db.from("pacientes").select("id, status"),
       db
@@ -774,11 +787,7 @@
         .select("id, numero, nome")
         .order("numero"),
       db.from("casos_clinicos").select("id, uc_id"),
-      db
-        .from("atendimentos")
-        .select(
-          "id, data_atendimento, casos_clinicos(id, titulo, pacientes(nome, sexo, avatar_url)), perfis(nome)",
-        )
+      recentes
         .gte("data_atendimento", desde)
         .order("data_atendimento", { ascending: false })
         .limit(5),
@@ -788,18 +797,21 @@
         .eq("papel", "aluno"),
       db
         .from("lembretes")
-        .select("id, titulo, data_lembrete")
+        .select("id, titulo, data_lembrete, aluno_id")
         .gte("data_lembrete", iso(new Date(Date.now() - 60 * 864e5))),
       db
         .from("atividades")
         .select(
-          "id, titulo, tipo, formato, data_limite, unidades_curriculares(numero)",
+          "id, titulo, tipo, formato, data_limite, turma_id, destinatario_aluno, unidades_curriculares(numero)",
         )
         .gte("data_limite", new Date(Date.now() - 60 * 864e5).toISOString())
         .order("data_limite"),
     ]);
     const erro = [pac, ucs, casos, atd, alunos, lem, ativ].find((r) => r.error);
     if (erro) return falha(erro.error);
+    ativ.data = ativ.data.filter(daTurma);
+    lem.data = lem.data.filter(lembreteVisivel);
+    if (selecionada) atd.data = atd.data.filter(x=>integrantes.has(x.autor_id)).slice(0,5);
     const porUC = {};
     casos.data.forEach((c) => {
       porUC[c.uc_id] = (porUC[c.uc_id] || 0) + 1;
@@ -842,7 +854,7 @@
           <div class="cabecalho-boas-vindas__texto">
             <span class="cabecalho-boas-vindas__data">${dataExtensa()}</span>
             <h1 class="cabecalho-boas-vindas__titulo">${saudacaoHorario()}, ${esc(nomeBonito)}.</h1>
-            <p class="cabecalho-boas-vindas__subtitulo">Confira o resumo do seu ambiente acadêmico.</p>
+            <p class="cabecalho-boas-vindas__subtitulo">${selecionada?"Pacientes e casos clínicos são compartilhados entre turmas.":"Painel geral · Todas as turmas"}</p>
           </div>
           <div class="cabecalho-boas-vindas__badge" aria-hidden="true">${ico("estetoscopio")}</div>
         </div>
@@ -856,7 +868,7 @@
         ${estat("#/pacientes", "#0F7B6C", "pacientes", "Pacientes ativos", ativos, "Em acompanhamento")}
         ${estat(null, "#7B4FB3", "calendario", "Lembretes da semana", semana, "Próximos 7 dias")}
         ${estat("#/casos", "#1F5FA8", "casos", "Casos clínicos", casos.data.length, "Cadastrados")}
-        ${estat("#/alunos", "#D9962B", "alunos", "Alunos cadastrados", alunos.count ?? 0, "Com acesso ao sistema")}
+        ${estat("#/alunos", "#D9962B", "alunos", selecionada?"Alunos da turma":"Alunos cadastrados", selecionada?integrantes.size:(alunos.count ?? 0), selecionada?"Ver matrículas":"Com acesso ao sistema")}
       </section>
       <div class="tres">
         <section class="cartao"><h3>Calendário</h3><div id="cal-home"></div><p style="margin:12px 0 0"><small>Clique em um dia para criar ou ver lembretes, atividades e provas.</small></p></section>
@@ -1112,9 +1124,10 @@
     desenha();
   }
 
+  const rotuloDestino = a => a.turma_id ? "Turma" : a.destinatario_aluno ? "Individual" : "Todos os alunos";
   const itemAtividade = (
     a,
-  ) => `<li><div class="linha"><div><b class="${a.tipo === "prova" ? "txt-prova" : ""}">${a.tipo === "prova" ? "📝 Prova: " : ""}${esc(a.titulo)}</b><br><small>${diaHora(a.data_limite)}${a.formato === "multipla_escolha" ? " · múltipla escolha" : ""}${a.unidades_curriculares ? " · UC" + a.unidades_curriculares.numero : ""}</small></div>
+  ) => `<li><div class="linha"><div><b class="${a.tipo === "prova" ? "txt-prova" : ""}">${a.tipo === "prova" ? "📝 Prova: " : ""}${esc(a.titulo)}</b><br><small>${rotuloDestino(a)} · ${diaHora(a.data_limite)}${a.formato === "multipla_escolha" ? " · múltipla escolha" : ""}${a.unidades_curriculares ? " · UC" + a.unidades_curriculares.numero : ""}</small></div>
     <div class="botoes">${a.formato === "multipla_escolha" ? btn("questoesAtividade", "Questões", `data-id="${a.id}"`) + btn("respostasAtividade", "Respostas", `data-id="${a.id}"`) : a.tipo !== "prova" ? btn("entregasAtividade", "Entregas", `data-id="${a.id}"`) : ""}${a.tipo !== "prova" || a.formato === "multipla_escolha" ? btn("monitorarAtividade", "Monitorar", `data-id="${a.id}"`) : ""}${btn("materiaisAtividade", "Materiais", `data-id="${a.id}"`)}${btn("editarAtividade", "Editar", `data-id="${a.id}"`)}${btn("excluirAtividade", "Excluir", `data-id="${a.id}"`)}</div></div></li>`;
 
   // Clique em um dia: mostra o que já está marcado e deixa criar lembrete ou atividade/prova.
@@ -1122,7 +1135,7 @@
     const ini = new Date(dataIso + "T00:00:00"),
       fim = new Date(ini);
     fim.setDate(ini.getDate() + 1);
-    const [lista, ativs, alunos] = await Promise.all([
+    const [lembretesDia, atividadesDia, alunos] = await Promise.all([
       ok(
         db
           .from("lembretes")
@@ -1134,7 +1147,7 @@
         db
           .from("atividades")
           .select(
-            "id, titulo, tipo, formato, data_limite, unidades_curriculares(numero)",
+            "id, titulo, tipo, formato, data_limite, turma_id, destinatario_aluno, unidades_curriculares(numero)",
           )
           .gte("data_limite", ini.toISOString())
           .lt("data_limite", fim.toISOString())
@@ -1142,6 +1155,8 @@
       ),
       ok(db.from("perfis").select("id, nome").eq("papel", "aluno")),
     ]);
+    const lista = lembretesDia.filter(lembreteVisivel);
+    const ativs = atividadesDia.filter(daTurma);
     const nome = (id) =>
       (alunos.find((a) => a.id === id) || {}).nome || "aluno";
     const d = modal(`<div class="corpo"><h2>${dia(dataIso + "T12:00")}</h2>
@@ -1168,7 +1183,7 @@
     );
   }
 
-  async function formAtividade(id, dataPre, turma) {
+  async function formAtividade(id, dataPre, turma = selecionada?.id) {
     const [ucs, a] = await Promise.all([
       ok(
         db
@@ -1448,7 +1463,7 @@
 
   // Notas e respostas de cada aluno numa atividade de múltipla escolha
   async function respostasAtividade(id) {
-    const [a, resp, alunos, qs] = await Promise.all([
+    const [a, todasRespostas, alunos, qs] = await Promise.all([
       ok(
         db
           .from("atividades")
@@ -1463,7 +1478,7 @@
           .eq("atividade_id", id)
           .order("enviado_em"),
       ),
-      Turmas.destinatarios(id),
+      publicoDaAtividade(id),
       ok(
         db
           .from("questoes")
@@ -1473,6 +1488,7 @@
     ]);
     const nome = (alunoId) =>
       (alunos.find((x) => x.id === alunoId) || {}).nome || "aluno";
+    const resp = todasRespostas.filter(r=>!selecionada || integrantes.has(r.aluno_id));
     const feitos = new Set(resp.map((r) => r.aluno_id)),
       faltam = alunos.filter((x) => !feitos.has(x.id));
     const media = resp.length
@@ -1538,7 +1554,7 @@
   }
 
   async function entregasAtividade(id) {
-    const [a, ent, alunos] = await Promise.all([
+    const [a, todasEntregas, alunos] = await Promise.all([
       ok(
         db
           .from("atividades")
@@ -1555,10 +1571,11 @@
           .eq("atividade_id", id)
           .order("enviado_em"),
       ),
-      Turmas.destinatarios(id),
+      publicoDaAtividade(id),
     ]);
     const nome = (alunoId) =>
       (alunos.find((x) => x.id === alunoId) || {}).nome || "aluno";
+    const ent = todasEntregas.filter(r=>!selecionada || integrantes.has(r.aluno_id));
     const feitos = new Set(ent.map((e) => e.aluno_id)),
       faltam = alunos.filter((x) => !feitos.has(x.id));
     const d =
@@ -1608,10 +1625,10 @@
   async function monitoramentoLista() {
     const r = await db
       .from("atividades")
-      .select("id, titulo, tipo, formato, data_limite")
+      .select("id, titulo, tipo, formato, data_limite, turma_id, destinatario_aluno")
       .order("data_limite", { ascending: false });
     if (r.error) return falha(r.error);
-    const lista = r.data.filter(
+    const lista = r.data.filter(daTurma).filter(
       (a) => a.tipo !== "prova" || a.formato === "multipla_escolha",
     );
     tela.innerHTML = `<div class="pagina"><h2>Monitoramento</h2>
@@ -1640,7 +1657,7 @@
             .eq("id", id)
             .single(),
         ),
-        Turmas.destinatarios(id),
+        publicoDaAtividade(id),
         ok(db.from("monitoramento_resumo").select("*").eq("atividade_id", id)),
       ]);
     } catch (e) {
@@ -1718,6 +1735,7 @@
       .eq("papel", "aluno")
       .order("nome");
     if (r.error) return falha(r.error);
+    r.data = r.data.filter(naTurma);
     tela.innerHTML = `<div class="pagina"><h2>Alunos</h2>${r.data.length ? '<ul class="lista">' + r.data.map((a) => `<li><b>${esc(a.nome)}</b><small>Cadastrado em ${dia(a.created_at)}</small></li>`).join("") + "</ul>" : '<p class="vazio">Nenhum aluno cadastrado ainda.</p>'}</div>`;
   }
 
@@ -1923,7 +1941,7 @@
       return falha(e);
     }
     const { ativ, atPor, qs, qPor, rs, alunosL, ucDe } = D;
-    const cab = `<header class="desemp-cab"><h2>Desempenho dos alunos</h2>${D.turma ? `<p>Turma · ${esc(D.turma.nome)} — <a href="#/turmas">Ver turmas</a> · <a href="#/desempenho">Ver todos</a></p>` : ""}<p>Acompanhe acertos, erros e dificuldades nas provas e atividades de múltipla escolha.</p></header>`;
+    const cab = `<header class="desemp-cab"><h2>Desempenho dos alunos</h2>${D.turma ? '<p><a href="?turma=geral#/desempenho">Ver todas as turmas</a></p>' : ""}<p>Acompanhe acertos, erros e dificuldades nas provas e atividades de múltipla escolha.</p></header>`;
     if (!rs.length) {
       tela.innerHTML = `<div class="pagina desemp">${cab}<section class="cartao"><p class="vazio">Ainda não há respostas de provas ou atividades de múltipla escolha. Quando os alunos responderem, os gráficos aparecem aqui.</p></section></div>`;
       return;
@@ -2200,10 +2218,35 @@
     desenhar();
   }
 
-  function rotear() {
+  async function rotear() {
+    const inicioRota = location.href;
+    const escolha = !contexto || location.hash === "#/turmas";
+    if (escolha) {
+      menu("turmas");
+      return Turmas.telaTurmas({tela, esc, professor:true, criarAtividade: turma => formAtividade(null,null,turma)});
+    }
+    if (contexto !== "geral") {
+      try {
+        const [grupos, membros] = await Promise.all([Turmas.listar(), Turmas.membros()]);
+        if (location.href !== inicioRota) return;
+        selecionada = grupos.find(t=>t.id===contexto);
+        if (!selecionada) return location.replace("professor.html");
+        integrantes = new Set(membros.filter(m=>m.turma_id===contexto).map(m=>m.aluno_id));
+      } catch(e) { return falha(e); }
+    }
+    await abrirPagina();
+    if (location.href !== inicioRota || !selecionada) return;
+    tela.querySelector(".turma-atual")?.remove();
+    tela.insertAdjacentHTML("afterbegin", `<div class="turma-atual">
+      <strong>${esc(selecionada.nome)}</strong>
+      <span>Código <b class="turma-codigo">${esc(selecionada.codigo)}</b></span>
+      <a href="professor.html">Trocar turma</a>
+    </div>`);
+  }
+
+  function abrirPagina() {
     const [, tipo = "", id] = location.hash.split("/");
     menu(tipo);
-    if (tipo === "turmas") return Turmas.telaTurmas({tela, esc, professor:true, criarAtividade: turma => formAtividade(null,null,turma)});
     if (tipo === "pacientes") return listaPacientes();
     if (tipo === "paciente" && id) return paciente(id);
     if (tipo === "casos") return listaCasos(id);
@@ -2212,7 +2255,7 @@
     if (tipo === "uc" && id) return unidade(id);
     if (tipo === "alunos") return alunos();
     if (tipo === "desempenho")
-      return desempenho(id || "",location.hash.split("/")[3]);
+      return desempenho(id || "",selecionada?.id || "");
     if (tipo === "monitoramento")
       return id ? monitoramentoAtividade(id) : monitoramentoLista();
     return inicio();
