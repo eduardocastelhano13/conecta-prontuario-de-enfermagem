@@ -1,10 +1,11 @@
 // Dashboard do aluno (somente leitura): início, pacientes e casos clínicos.
 (async () => {
-  const perfil = await exigirPapel("aluno");
-  if (!perfil) return;
-  if (typeof iniciarNotificacoesConecta === "function") iniciarNotificacoesConecta(db, perfil);
+  const { perfil, turma } = sessaoPainel;
+  const daTurma = consulta => consulta.or("turma_id.is.null,turma_id.eq." + turma.id);
+  if (typeof iniciarNotificacoesConecta === "function") iniciarNotificacoesConecta(db, perfil, daTurma);
 
   const tela = document.getElementById("tela");
+  const materiaisVisiveis = itens => filtrarPorTurma(itens, daTurma);
   const primeiro = perfil.nome.trim().split(/\s+/)[0];
   const nomeBonito = primeiro.charAt(0).toUpperCase() + primeiro.slice(1);
   document.getElementById("nome").textContent = perfil.nome;
@@ -57,53 +58,6 @@
         })[c],
     );
 
-  // Boas-vindas ao logar: mostra a mensagem uma vez por sessão e depois revela o painel.
-  const CHAVE_BOAS_VINDAS = "conecta_boas_vindas_aluno";
-  document.getElementById("sair").addEventListener("click", () => {
-    try {
-      sessionStorage.removeItem(CHAVE_BOAS_VINDAS);
-    } catch (e) {}
-  });
-
-  (function boasVindas() {
-    const raiz = document.documentElement;
-    let jaMostrou = false;
-    try {
-      jaMostrou = !!sessionStorage.getItem(CHAVE_BOAS_VINDAS);
-      if (!jaMostrou) sessionStorage.setItem(CHAVE_BOAS_VINDAS, "1");
-    } catch (e) {}
-    if (jaMostrou) {
-      raiz.classList.remove("boas-vindas-ativa");
-      return;
-    }
-
-    const reduzir = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const el = document.createElement("div");
-    el.className = "boas-vindas";
-    el.setAttribute("role", "status");
-    el.setAttribute("aria-live", "polite");
-    el.innerHTML = `
-      <div class="boas-vindas__conteudo">
-        <img class="boas-vindas__logo" src="../assets/logo.png" alt="CONECTA – Prontuário Digital de Enfermagem">
-        <h2 class="boas-vindas__titulo">Bem-vindo(a), ${esc(nomeBonito)}</h2>
-        <p class="boas-vindas__sub">Preparando seus estudos…</p>
-        <span class="boas-vindas__barra" aria-hidden="true"><i></i></span>
-      </div>`;
-    document.body.appendChild(el);
-
-    setTimeout(
-      () => {
-        el.classList.add("saindo");
-        raiz.classList.remove("boas-vindas-ativa");
-        document.body.classList.add("entrada");
-        setTimeout(() => el.remove(), 700);
-        setTimeout(() => document.body.classList.remove("entrada"), 2400);
-      },
-      reduzir ? 900 : 2800,
-    );
-  })();
   const dia = (d) => new Date(d).toLocaleDateString("pt-BR");
   const diaHora = (d) =>
     new Date(d).toLocaleString("pt-BR", {
@@ -423,9 +377,7 @@
   async function formResposta(atividadeId) {
     const [a, qs] = await Promise.all([
       ok(
-        db
-          .from("atividades")
-          .select("id, titulo")
+        daTurma(db.from("atividades").select("id, titulo"))
           .eq("id", atividadeId)
           .single(),
       ),
@@ -502,9 +454,7 @@
   async function formEntrega(atividadeId) {
     const [a, atual] = await Promise.all([
       ok(
-        db
-          .from("atividades")
-          .select("id, titulo")
+        daTurma(db.from("atividades").select("id, titulo"))
           .eq("id", atividadeId)
           .single(),
       ),
@@ -637,7 +587,7 @@
   function menu(rota) {
     const itens = [
       ["", "inicio", "Início"],
-      ["turmas", "turmas", "Turmas"],
+      ["turmas", "turmas", "Trocar turma"],
       ["pacientes", "pacientes", "Pacientes"],
       ["atividades", "atividades", "Atividades"],
     ];
@@ -645,7 +595,7 @@
     document.getElementById("nav").innerHTML = itens
       .map(
         ([r, i, t]) =>
-          `<a href="#/${r}" class="${r === atual ? "ativo" : ""}" ${r === atual ? 'aria-current="page"' : ""}>${ico(i)}${t}</a>`,
+          `<a href="${r==="turmas"?"turmas.html":"#/"+r}" class="${r === atual ? "ativo" : ""}" ${r === atual ? 'aria-current="page"' : ""}>${ico(i)}${t}</a>`,
       )
       .join("");
   }
@@ -735,9 +685,7 @@
         .from("lembretes")
         .select("id, titulo, data_lembrete, aluno_id, criado_por")
         .gte("data_lembrete", iso(limite)),
-      db
-        .from("atividades")
-        .select("id, titulo, tipo, data_limite")
+      daTurma(db.from("atividades").select("id, titulo, tipo, data_limite"))
         .gte("data_limite", limite.toISOString()),
     ]);
     const erro = [atd, lem, ati].find((r) => r.error);
@@ -940,9 +888,9 @@
           .order("data_atendimento", { ascending: false }),
         db
           .from("anexos")
-          .select("id, titulo, storage_path")
+          .select("id, titulo, storage_path, atividade_id")
           .order("created_at", { ascending: false })
-          .limit(4),
+          .limit(60),
         db
           .from("lembretes")
           .select(
@@ -951,11 +899,7 @@
           .gte("data_lembrete", iso(new Date(Date.now() - 60 * 864e5)))
           .order("data_lembrete")
           .order("hora", { nullsFirst: true }),
-        db
-          .from("atividades")
-          .select(
-            "id, titulo, tipo, formato, descricao, data_limite, unidades_curriculares(numero)",
-          )
+        daTurma(db.from("atividades").select("id, titulo, tipo, formato, descricao, data_limite, unidades_curriculares(numero)"))
           .gte("data_limite", new Date(Date.now() - 60 * 864e5).toISOString())
           .order("data_limite"),
         db
@@ -966,6 +910,7 @@
         db.from("respostas_alunos").select("atividade_id, nota"),
       ],
     );
+    if (anx.data) anx.data = (await materiaisVisiveis(anx.data)).slice(0,4);
     const erro = [pac, casos, atd, anx, lem, ati, mat, entH, rspH].find(
       (r) => r.error,
     );
@@ -1107,7 +1052,7 @@
       <div class="home-aluno">
         <header class="aluno-topo">
           <div class="aluno-topo__marca" aria-hidden="true">${ico("capelo")}</div>
-          <div class="aluno-topo__texto"><h1>Bem-vindo de volta, ${esc(nomeBonito)}.</h1><p>Acompanhe seus estudos e suas atividades.</p><a class="entrar-codigo" href="#/turmas">Entrar em uma turma com código →</a></div>
+          <div class="aluno-topo__texto"><h1>Bem-vindo de volta, ${esc(nomeBonito)}.</h1><p>Turma · ${esc(turma.nome)}</p><a class="entrar-codigo" href="turmas.html">Trocar turma →</a></div>
           ${chipHoje()}
         </header>
 
@@ -1279,9 +1224,10 @@
         .order("data_atendimento", { ascending: false }),
       db
         .from("anexos")
-        .select("id, titulo, storage_path")
+        .select("id, titulo, storage_path, atividade_id")
         .or(`caso_id.eq.${id},uc_id.eq.${k.uc_id}`),
     ]);
+    if (anx.data) anx.data = await materiaisVisiveis(anx.data);
     const idsAt = (atd.data || []).map((x) => x.id);
     const [medsSug, medsAt] = await Promise.all([
       Medicamentos.carregar(db, "caso_medicamentos", "caso_id", Number(id)),
@@ -1319,9 +1265,7 @@
 
   async function atividadesPagina(destaque) {
     const [ati, mat, ent, qst, rsp] = await Promise.all([
-      db
-        .from("atividades")
-        .select("id, titulo, tipo, formato, descricao, data_limite")
+      daTurma(db.from("atividades").select("id, titulo, tipo, formato, descricao, data_limite"))
         .order("data_limite", { ascending: true }),
       db
         .from("anexos")
@@ -1430,7 +1374,7 @@
     const [, tipo = "", id] = location.hash.split("/");
     fecharMini();
     menu(tipo);
-    if (tipo === "turmas") return Turmas.telaTurmas({tela, esc});
+    if (tipo === "turmas") return irPara("pages/turmas.html");
     window.scrollTo(0, 0);
     if (tipo === "atividades") return atividadesPagina(id);
     if (tipo === "pacientes") return listaPacientes();

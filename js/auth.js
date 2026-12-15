@@ -1,7 +1,8 @@
 // Conexão com o Supabase + funções de login usadas por todas as páginas.
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 const RAIZ = new URL('../', document.currentScript.src).href; // pasta principal do projeto
-const PAGINA_DO_PAPEL = { professor: 'pages/professor.html', aluno: 'pages/aluno.html' };
+const CHAVE_TURMA = 'conecta_turma_ativa';
+const PAGINA_DO_PAPEL = { professor: 'pages/turmas.html', aluno: 'pages/turmas.html' };
 const irPara = (caminho) => location.replace(RAIZ + caminho);
 
 async function perfilAtual() {
@@ -19,6 +20,7 @@ async function exigirPapel(papel) {
 }
 
 async function sair() {
+  sessionStorage.removeItem(CHAVE_TURMA);
   await db.auth.signOut();
   irPara('index.html');
 }

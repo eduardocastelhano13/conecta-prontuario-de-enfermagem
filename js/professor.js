@@ -1,16 +1,13 @@
 // Painel do professor: cria, edita e apaga pacientes, casos, atendimentos, indicadores e PDFs; registra óbito.
 (async () => {
-  const perfil = await exigirPapel("professor");
-  if (!perfil) return;
+  const { perfil, turma: selecionada } = sessaoPainel;
 
   const tela = document.getElementById("tela");
-  const contexto = new URLSearchParams(location.search).get("turma");
-  let selecionada = null;
   let integrantes = new Set();
-  const naTurma = aluno => !selecionada || integrantes.has(aluno.id);
-  const daTurma = a => !selecionada || (a.turma_id ? a.turma_id === selecionada.id :
+  const naTurma = aluno => integrantes.has(aluno.id);
+  const daTurma = a => (a.turma_id ? a.turma_id === selecionada.id :
     !a.destinatario_aluno || integrantes.has(a.destinatario_aluno));
-  const lembreteVisivel = l => !selecionada || !l.aluno_id || integrantes.has(l.aluno_id);
+  const lembreteVisivel = l => !l.aluno_id || integrantes.has(l.aluno_id);
   const publicoDaAtividade = async id => (await Turmas.destinatarios(id)).filter(naTurma);
   const primeiro = perfil.nome.trim().split(/\s+/)[0];
   const nomeBonito = primeiro.charAt(0).toUpperCase() + primeiro.slice(1);
@@ -74,53 +71,6 @@
         })[c],
     );
 
-  // Boas-vindas ao logar: mostra a mensagem uma vez por sessão e depois revela o painel.
-  const CHAVE_BOAS_VINDAS = "conecta_boas_vindas_prof";
-  document.getElementById("sair").addEventListener("click", () => {
-    try {
-      sessionStorage.removeItem(CHAVE_BOAS_VINDAS);
-    } catch (e) {}
-  });
-
-  (function boasVindas() {
-    const raiz = document.documentElement;
-    let jaMostrou = false;
-    try {
-      jaMostrou = !!sessionStorage.getItem(CHAVE_BOAS_VINDAS);
-      if (!jaMostrou) sessionStorage.setItem(CHAVE_BOAS_VINDAS, "1");
-    } catch (e) {}
-    if (jaMostrou || contexto) {
-      raiz.classList.remove("boas-vindas-ativa");
-      return;
-    }
-
-    const reduzir = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const el = document.createElement("div");
-    el.className = "boas-vindas";
-    el.setAttribute("role", "status");
-    el.setAttribute("aria-live", "polite");
-    el.innerHTML = `
-      <div class="boas-vindas__conteudo">
-        <img class="boas-vindas__logo" src="../assets/logo.png" alt="CONECTA – Prontuário Digital de Enfermagem">
-        <h2 class="boas-vindas__titulo">Bem-vindo, Professor ${esc(nomeBonito)}</h2>
-        <p class="boas-vindas__sub">Preparando o seu ambiente…</p>
-        <span class="boas-vindas__barra" aria-hidden="true"><i></i></span>
-      </div>`;
-    document.body.appendChild(el);
-
-    setTimeout(
-      () => {
-        el.classList.add("saindo");
-        raiz.classList.remove("boas-vindas-ativa");
-        document.body.classList.add("entrada");
-        setTimeout(() => el.remove(), 700);
-        setTimeout(() => document.body.classList.remove("entrada"), 2400);
-      },
-      reduzir ? 900 : 2800,
-    );
-  })();
   const dia = (d) => new Date(d).toLocaleDateString("pt-BR");
   const diaHora = (d) =>
     new Date(d).toLocaleString("pt-BR", {
@@ -766,10 +716,9 @@
             ? "ucs"
             : rota;
     document.getElementById("nav").innerHTML = itens
-      .filter(([r]) => contexto || r === "turmas")
       .map(
         ([r, i, t, curto]) =>
-          `<a href="${r==="turmas" ? "professor.html" : "#/"+r}" class="${r === atual ? "ativo" : ""}" ${r === atual ? 'aria-current="page"' : ""}>${ico(i)}<span class="rot-longo">${!contexto?"Minhas turmas":t}</span><span class="rot-curto" aria-hidden="true">${curto}</span></a>`,
+          `<a href="${r==="turmas" ? "turmas.html" : "#/"+r}" class="${r === atual ? "ativo" : ""}" ${r === atual ? 'aria-current="page"' : ""}>${ico(i)}<span class="rot-longo">${t}</span><span class="rot-curto" aria-hidden="true">${curto}</span></a>`,
       )
       .join("");
   }
@@ -779,8 +728,8 @@
     const recentes = db.from("atendimentos").select(
       "id, autor_id, data_atendimento, casos_clinicos(id, titulo, pacientes(nome, sexo, avatar_url)), perfis(nome)",
     );
-    if (selecionada) recentes.in("autor_id", integrantes.size ? [...integrantes] : ["00000000-0000-0000-0000-000000000000"]);
-    const [pac, ucs, casos, atd, alunos, lem, ativ] = await Promise.all([
+    recentes.in("autor_id", integrantes.size ? [...integrantes] : ["00000000-0000-0000-0000-000000000000"]);
+    const [pac, ucs, casos, atd, lem, ativ] = await Promise.all([
       db.from("pacientes").select("id, status"),
       db
         .from("unidades_curriculares")
@@ -791,10 +740,6 @@
         .gte("data_atendimento", desde)
         .order("data_atendimento", { ascending: false })
         .limit(5),
-      db
-        .from("perfis")
-        .select("id", { count: "exact", head: true })
-        .eq("papel", "aluno"),
       db
         .from("lembretes")
         .select("id, titulo, data_lembrete, aluno_id")
@@ -807,11 +752,11 @@
         .gte("data_limite", new Date(Date.now() - 60 * 864e5).toISOString())
         .order("data_limite"),
     ]);
-    const erro = [pac, ucs, casos, atd, alunos, lem, ativ].find((r) => r.error);
+    const erro = [pac, ucs, casos, atd, lem, ativ].find((r) => r.error);
     if (erro) return falha(erro.error);
     ativ.data = ativ.data.filter(daTurma);
     lem.data = lem.data.filter(lembreteVisivel);
-    if (selecionada) atd.data = atd.data.filter(x=>integrantes.has(x.autor_id)).slice(0,5);
+    atd.data = atd.data.filter(x=>integrantes.has(x.autor_id)).slice(0,5);
     const porUC = {};
     casos.data.forEach((c) => {
       porUC[c.uc_id] = (porUC[c.uc_id] || 0) + 1;
@@ -854,7 +799,7 @@
           <div class="cabecalho-boas-vindas__texto">
             <span class="cabecalho-boas-vindas__data">${dataExtensa()}</span>
             <h1 class="cabecalho-boas-vindas__titulo">${saudacaoHorario()}, ${esc(nomeBonito)}.</h1>
-            <p class="cabecalho-boas-vindas__subtitulo">${selecionada?"Pacientes e casos clínicos são compartilhados entre turmas.":"Painel geral · Todas as turmas"}</p>
+            <p class="cabecalho-boas-vindas__subtitulo">Pacientes e casos clínicos são compartilhados entre turmas.</p>
           </div>
           <div class="cabecalho-boas-vindas__badge" aria-hidden="true">${ico("estetoscopio")}</div>
         </div>
@@ -868,7 +813,7 @@
         ${estat("#/pacientes", "#0F7B6C", "pacientes", "Pacientes ativos", ativos, "Em acompanhamento")}
         ${estat(null, "#7B4FB3", "calendario", "Lembretes da semana", semana, "Próximos 7 dias")}
         ${estat("#/casos", "#1F5FA8", "casos", "Casos clínicos", casos.data.length, "Cadastrados")}
-        ${estat("#/alunos", "#D9962B", "alunos", selecionada?"Alunos da turma":"Alunos cadastrados", selecionada?integrantes.size:(alunos.count ?? 0), selecionada?"Ver matrículas":"Com acesso ao sistema")}
+        ${estat("#/alunos", "#D9962B", "alunos", "Alunos da turma", integrantes.size, "Ver matrículas")}
       </section>
       <div class="tres">
         <section class="cartao"><h3>Calendário</h3><div id="cal-home"></div><p style="margin:12px 0 0"><small>Clique em um dia para criar ou ver lembretes, atividades e provas.</small></p></section>
@@ -1488,7 +1433,7 @@
     ]);
     const nome = (alunoId) =>
       (alunos.find((x) => x.id === alunoId) || {}).nome || "aluno";
-    const resp = todasRespostas.filter(r=>!selecionada || integrantes.has(r.aluno_id));
+    const resp = todasRespostas.filter(r=>integrantes.has(r.aluno_id));
     const feitos = new Set(resp.map((r) => r.aluno_id)),
       faltam = alunos.filter((x) => !feitos.has(x.id));
     const media = resp.length
@@ -1575,7 +1520,7 @@
     ]);
     const nome = (alunoId) =>
       (alunos.find((x) => x.id === alunoId) || {}).nome || "aluno";
-    const ent = todasEntregas.filter(r=>!selecionada || integrantes.has(r.aluno_id));
+    const ent = todasEntregas.filter(r=>integrantes.has(r.aluno_id));
     const feitos = new Set(ent.map((e) => e.aluno_id)),
       faltam = alunos.filter((x) => !feitos.has(x.id));
     const d =
@@ -1941,7 +1886,7 @@
       return falha(e);
     }
     const { ativ, atPor, qs, qPor, rs, alunosL, ucDe } = D;
-    const cab = `<header class="desemp-cab"><h2>Desempenho dos alunos</h2>${D.turma ? '<p><a href="?turma=geral#/desempenho">Ver todas as turmas</a></p>' : ""}<p>Acompanhe acertos, erros e dificuldades nas provas e atividades de múltipla escolha.</p></header>`;
+    const cab = `<header class="desemp-cab"><h2>Desempenho dos alunos</h2><p>Acompanhe acertos, erros e dificuldades nas provas e atividades de múltipla escolha.</p></header>`;
     if (!rs.length) {
       tela.innerHTML = `<div class="pagina desemp">${cab}<section class="cartao"><p class="vazio">Ainda não há respostas de provas ou atividades de múltipla escolha. Quando os alunos responderem, os gráficos aparecem aqui.</p></section></div>`;
       return;
@@ -2183,7 +2128,7 @@
         ${corpo}</div>`;
       document.getElementById("f-aluno").addEventListener("change", (e) => {
         F.aluno = e.target.value;
-        history.replaceState(null, "", "#/desempenho/" + F.aluno + (grupo ? "/" + grupo : ""));
+        history.replaceState(null, "", "#/desempenho/" + F.aluno);
         desenhar();
       });
       document.getElementById("f-prova").addEventListener("change", (e) => {
@@ -2195,14 +2140,14 @@
         limpar.addEventListener("click", () => {
           F.aluno = "";
           F.prova = "";
-          history.replaceState(null, "", "#/desempenho/" + F.aluno + (grupo ? "/" + grupo : ""));
+          history.replaceState(null, "", "#/desempenho/" + F.aluno);
           desenhar();
         });
       montarLinhas();
       tela.querySelectorAll("[data-aluno]").forEach((b) =>
         b.addEventListener("click", () => {
           F.aluno = b.dataset.aluno;
-          history.replaceState(null, "", "#/desempenho/" + F.aluno + (grupo ? "/" + grupo : ""));
+          history.replaceState(null, "", "#/desempenho/" + F.aluno);
           desenhar();
           window.scrollTo({ top: 0, behavior: "smooth" });
         }),
@@ -2220,27 +2165,19 @@
 
   async function rotear() {
     const inicioRota = location.href;
-    const escolha = !contexto || location.hash === "#/turmas";
-    if (escolha) {
-      menu("turmas");
-      return Turmas.telaTurmas({tela, esc, professor:true, criarAtividade: turma => formAtividade(null,null,turma)});
-    }
-    if (contexto !== "geral") {
-      try {
-        const [grupos, membros] = await Promise.all([Turmas.listar(), Turmas.membros()]);
-        if (location.href !== inicioRota) return;
-        selecionada = grupos.find(t=>t.id===contexto);
-        if (!selecionada) return location.replace("professor.html");
-        integrantes = new Set(membros.filter(m=>m.turma_id===contexto).map(m=>m.aluno_id));
-      } catch(e) { return falha(e); }
-    }
+    if (location.hash === "#/turmas") return irPara("pages/turmas.html");
+    try {
+      const membros = await Turmas.membros();
+      if (location.href !== inicioRota) return;
+      integrantes = new Set(membros.map(m=>m.aluno_id));
+    } catch(e) { return falha(e); }
     await abrirPagina();
-    if (location.href !== inicioRota || !selecionada) return;
+    if (location.href !== inicioRota) return;
     tela.querySelector(".turma-atual")?.remove();
     tela.insertAdjacentHTML("afterbegin", `<div class="turma-atual">
       <strong>${esc(selecionada.nome)}</strong>
       <span>Código <b class="turma-codigo">${esc(selecionada.codigo)}</b></span>
-      <a href="professor.html">Trocar turma</a>
+      <a href="turmas.html">Trocar turma</a>
     </div>`);
   }
 
@@ -2255,7 +2192,7 @@
     if (tipo === "uc" && id) return unidade(id);
     if (tipo === "alunos") return alunos();
     if (tipo === "desempenho")
-      return desempenho(id || "",selecionada?.id || "");
+      return desempenho(id || "",selecionada.id);
     if (tipo === "monitoramento")
       return id ? monitoramentoAtividade(id) : monitoramentoLista();
     return inicio();

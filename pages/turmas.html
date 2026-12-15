@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Escolher turma · CONECTA</title>
+    <link rel="icon" href="../assets/logo.png">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@700;800&amp;family=Sen:wght@400;500;600;700&amp;display=swap">
+    <link rel="stylesheet" href="../css/base.css">
+    <link rel="stylesheet" href="../css/entrada.css">
+  </head>
+  <body>
+    <header class="faixa">
+      <div class="limite">
+        <img src="../assets/logo.png" alt="CONECTA">
+        <span id="identidade"></span>
+        <button type="button" class="texto" id="sair">Sair</button>
+      </div>
+    </header>
+    <main class="limite">
+      <p id="status" role="status" aria-live="polite">Conferindo seu acesso…</p>
+      <button type="button" id="repetir" hidden>Tentar novamente</button>
+      <section id="professor" hidden aria-labelledby="titulo-prof">
+        <div class="topo">
+          <div>
+            <p class="rotulo">Área do professor</p>
+            <h1 id="titulo-prof">Qual turma você quer gerenciar?</h1>
+          </div>
+          <button type="button" id="nova" aria-expanded="false" aria-controls="cadastro">+ Criar turma</button>
+        </div>
+        <form id="cadastro" class="bloco" hidden>
+          <label for="nova-turma">Nome da turma</label>
+          <div class="linha">
+            <input id="nova-turma" required minlength="2" maxlength="80" placeholder="Ex. Enfermagem 1º A – Manhã">
+            <button id="salvar">Criar turma</button>
+            <button id="cancelar" type="button" class="texto">Cancelar</button>
+          </div>
+          <p id="orientacao">O sistema vai gerar um código de entrada para os alunos.</p>
+        </form>
+        <p id="vazio" class="bloco" hidden>Crie sua primeira turma para receber o código e abrir o painel.</p>
+        <div id="lista"></div>
+        <template id="cartao">
+          <article class="bloco">
+            <h2></h2>
+            <p>Código para os alunos</p>
+            <div class="linha convite"><code></code><button type="button" class="texto copiar">Copiar código</button></div>
+            <div class="linha rodape">
+              <button type="button" class="abrir">Gerenciar turma <span aria-hidden="true">→</span></button>
+              <button type="button" class="texto renomear">Renomear</button>
+            </div>
+          </article>
+        </template>
+      </section>
+      <section id="aluno" class="bloco" hidden aria-labelledby="titulo-aluno">
+        <p class="rotulo">Área do aluno</p>
+        <h1 id="titulo-aluno">Qual é a sua turma?</h1>
+        <form id="escolha">
+          <label for="nome">Nome da turma</label>
+          <input id="nome" list="nomes" autocomplete="off" required maxlength="80" placeholder="Digite o nome da turma">
+          <datalist id="nomes"></datalist>
+          <p id="dica"></p>
+          <div id="homonimas" hidden>
+            <label for="distinguir">Turmas com o mesmo nome. Escolha pelo final do código.</label>
+            <select id="distinguir"></select>
+          </div>
+          <button>Entrar na turma <span aria-hidden="true">→</span></button>
+        </form>
+        <details id="convite">
+          <summary>Primeiro acesso? Usar código do professor</summary>
+          <form id="matricula">
+            <label for="codigo">Código de 12 caracteres</label>
+            <input id="codigo" autocomplete="off" autocapitalize="characters" required maxlength="12" minlength="12" placeholder="Ex. 5A3F912B0E47">
+            <button>Confirmar matrícula</button>
+          </form>
+        </details>
+      </section>
+      <p id="mensagem" role="alert"></p>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.js"></script>
+    <script src="../js/config.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/entrada.js"></script>
+  </body>
+</html>

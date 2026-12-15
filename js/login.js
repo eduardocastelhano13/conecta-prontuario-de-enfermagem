@@ -79,7 +79,7 @@
   // Lembra que a conta Google é de professor durante a ida e volta ao Google
   const PENDENTE = "conecta_google_professor";
 
-  // Ao abrir a página: se já há perfil, vai direto ao painel. Também trata a volta do Google.
+  // Ao abrir a página, quem já tem perfil segue para a escolha de turma, inclusive ao voltar do Google.
   (async () => {
     const retorno = new URLSearchParams(
       location.search.slice(1) + "&" + location.hash.slice(1),

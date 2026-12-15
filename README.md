@@ -40,12 +40,14 @@ Uma plataforma com ambientes específicos para alunos e professores, permitindo 
 
 ## Turmas e atividades
 
-1. Após o login do professor, a primeira tela é **Minhas turmas**. Dê um nome à turma, clique em **Criar turma** e use **Copiar código** para compartilhar os 12 caracteres com os alunos.
-2. No painel do aluno, abra **Turmas**, informe o código e clique em **Entrar na turma**. Repetir a entrada com o mesmo código mantém uma única matrícula.
-3. Clique em **Gerenciar turma** para abrir o painel da turma escolhida. As novas atividades usam essa turma por padrão e permitem selecionar um integrante individualmente. Para publicar para todos os alunos do sistema, use o **painel geral** na tela de escolha. O público fica fixo após a publicação.
-4. Abra **Desempenho** no cartão para consultar as respostas de múltipla escolha dos integrantes. O relatório inclui provas gerais e individuais e exclui provas de outras turmas. Os envios escritos ficam em **Entregas** na atividade.
+Após o login ou o cadastro, a página de escolha de turma aparece antes dos painéis. Ela consulta apenas o perfil e as turmas disponíveis para aquela conta.
 
-Use **Trocar turma** para voltar à lista. Quem entrar depois também verá as atividades anteriores daquela turma. Atividades gerais e lembretes gerais aparecem em todas as turmas. Atividades individuais acompanham o aluno nas turmas das quais ele participa. Pacientes e casos clínicos permanecem no cadastro compartilhado.
+1. **Professor** — use **Criar turma**, informe o nome e compartilhe o nome e o código gerado. Selecione **Gerenciar turma** para abrir o painel.
+2. **Aluno** — na primeira matrícula, abra **Primeiro acesso? Usar código do professor** e confirme o código de 12 caracteres. Depois, digite ou escolha o nome da turma e clique em **Entrar na turma**. Nos próximos acessos, basta o nome. Para turmas com nomes iguais, confirme pelo código.
+3. **Trocar turma** — a opção no menu de ambos os painéis retorna à tela de seleção. Cada aba mantém a turma escolhida ao atualizar a página. Sair da conta limpa a seleção.
+4. **Atividades** — o professor pode publicar para a turma selecionada, um de seus integrantes ou todos os alunos do sistema. O público fica fixo após a publicação. O menu **Desempenho** exibe o acompanhamento da turma selecionada.
+
+Quem entrar depois também verá as atividades anteriores daquela turma. Atividades gerais e lembretes gerais aparecem em todas as turmas. Atividades individuais acompanham o aluno nas turmas das quais ele participa. Pacientes e casos clínicos permanecem no cadastro compartilhado.
 
 Em outra instalação que já tenha o esquema do CONECTA e as notificações, aplique [turmas.sql](database/turmas.sql) uma única vez antes de atualizar os painéis. A migração guarda uma cópia das atividades e das políticas do esquema público em `conecta_interno`. Faça um backup completo do ambiente antes de migrar.
 

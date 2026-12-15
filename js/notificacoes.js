@@ -7,7 +7,7 @@
 //   3) pop-ups (fila, limite de 3, pausa ao passar o mouse, subida até o sino)
 //   4) painel (lista, filtros, ler / marcar como lida)
 //   5) dados (carregar, tempo real, geração de avisos automáticos)
-function iniciarNotificacoesConecta(db, perfil) {
+function iniciarNotificacoesConecta(db, perfil, daTurma) {
   if (!db || !perfil || document.getElementById("conecta-notificacoes")) return;
 
   /* ---------- 1) utilidades e catálogo ---------- */
@@ -444,7 +444,8 @@ function iniciarNotificacoesConecta(db, perfil) {
       return;
     }
     const anteriores = new Set(items.map((x) => String(x.id)));
-    items = (data || []).map((x) => ({ ...x, lida: !!x.lida_em }));
+    const visiveis = await filtrarPorTurma(data || [], daTurma);
+    items = visiveis.map((x) => ({ ...x, lida: !!x.lida_em }));
     // o que já existia não vira pop-up; só entra na lista de "já avisadas"
     if (!mostrarNovas) items.forEach((x) => avisadas.add(String(x.id)));
     desenhar();
@@ -481,8 +482,9 @@ function iniciarNotificacoesConecta(db, perfil) {
             table: "notificacoes",
             filter: `destinatario_id=eq.${perfil.id}`,
           },
-          (payload) => {
+          async (payload) => {
             const n = payload.new;
+            if (!(await filtrarPorTurma([n], daTurma)).length) return;
             if (items.some((x) => String(x.id) === String(n.id))) return;
             const item = { ...n, lida: !!n.lida_em };
             items.unshift(item);
