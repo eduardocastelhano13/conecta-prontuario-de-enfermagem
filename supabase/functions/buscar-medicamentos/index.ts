@@ -51,7 +51,7 @@ export async function tratar(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ erro: "metodo_nao_permitido", mensagem: "Use POST." }, 405);
 
-  const chave = Deno.env.get("a5627c49002d70a08d5383a413c15a55");
+  const chave = Deno.env.get("MEDICAMENTOS_API_KEY");
   if (!chave)
     return json(
       { erro: "nao_configurado", mensagem: "A busca na Anvisa ainda não foi configurada no servidor." },

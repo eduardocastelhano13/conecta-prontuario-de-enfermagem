@@ -3,6 +3,23 @@
 begin;
 set local lock_timeout = '4s';
 set local search_path = public, pg_catalog;
+-- Garante private.eh_professor(), usada nas políticas de turmas.
+-- Se a função já existir no seu projeto, ela é mantida como está.
+create schema if not exists private;
+grant usage on schema private to authenticated;
+do $f$
+begin
+  if to_regprocedure('private.eh_professor()') is null then
+    execute $q$
+      create function private.eh_professor() returns boolean
+      language sql stable security definer set search_path = '' as $b$
+        select exists (select 1 from public.perfis where id = auth.uid() and papel = 'professor')
+      $b$
+    $q$;
+    revoke all on function private.eh_professor() from public, anon;
+    grant execute on function private.eh_professor() to authenticated;
+  end if;
+end $f$;
 create schema conecta_interno;
 revoke all on schema conecta_interno from public, anon, authenticated;
 -- Cópia dos dados da única tabela existente que ganha colunas.

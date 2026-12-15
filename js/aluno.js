@@ -13,7 +13,7 @@
   document.getElementById("sair").addEventListener("click", sair);
 
   const ICONES = {
-    turmas: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M7 7.5h10l-2-2M17 12.5H7l2 2M10 17l-3 4M14 17l3 4"/>',
+    turmas: '<path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v7"/>',
     inicio:
       '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     pacientes:
