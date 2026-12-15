@@ -11,6 +11,7 @@
   document.getElementById("sair").addEventListener("click", sair);
 
   const ICONES = {
+    turmas: '<path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v7"/>',
     inicio:
       '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     pacientes:
@@ -740,6 +741,7 @@
   function menu(rota) {
     const itens = [
       ["", "inicio", "Início", "Início"],
+      ["turmas", "turmas", "Turmas", "Turmas"],
       ["pacientes", "pacientes", "Pacientes", "Pacientes"],
       ["casos", "casos", "Casos clínicos", "Casos"],
       ["ucs", "ucs", "Unidades curriculares", "Unidades"],
@@ -1166,7 +1168,7 @@
     );
   }
 
-  async function formAtividade(id, dataPre) {
+  async function formAtividade(id, dataPre, turma) {
     const [ucs, a] = await Promise.all([
       ok(
         db
@@ -1180,6 +1182,7 @@
       titulo: id ? "Editar atividade" : "Nova atividade ou prova",
       botao: id ? "Salvar" : "Criar",
       campos: [
+        ...(id ? [] : [await Turmas.campo(turma)]),
         {
           n: "tipo",
           r: "Tipo",
@@ -1259,6 +1262,7 @@
           data_limite: new Date(v.data_limite).toISOString(),
         };
         if (id) return ok(db.from("atividades").update(dados).eq("id", id));
+        Object.assign(dados, Turmas.destino(v.publico));
         dados.formato = v.formato || "escrita";
         const nova = await ok(
           db.from("atividades").insert(dados).select("id").single(),
@@ -1459,9 +1463,7 @@
           .eq("atividade_id", id)
           .order("enviado_em"),
       ),
-      ok(
-        db.from("perfis").select("id, nome").eq("papel", "aluno").order("nome"),
-      ),
+      Turmas.destinatarios(id),
       ok(
         db
           .from("questoes")
@@ -1553,9 +1555,7 @@
           .eq("atividade_id", id)
           .order("enviado_em"),
       ),
-      ok(
-        db.from("perfis").select("id, nome").eq("papel", "aluno").order("nome"),
-      ),
+      Turmas.destinatarios(id),
     ]);
     const nome = (alunoId) =>
       (alunos.find((x) => x.id === alunoId) || {}).nome || "aluno";
@@ -1640,13 +1640,7 @@
             .eq("id", id)
             .single(),
         ),
-        ok(
-          db
-            .from("perfis")
-            .select("id, nome")
-            .eq("papel", "aluno")
-            .order("nome"),
-        ),
+        Turmas.destinatarios(id),
         ok(db.from("monitoramento_resumo").select("*").eq("atividade_id", id)),
       ]);
     } catch (e) {
@@ -1886,12 +1880,12 @@
       )
       .join("")}</div><small class="dica">A linha tracejada em cada barra marca a média da turma. Clique em um aluno para ver os detalhes.</small>`;
 
-  async function carregarDesempenho() {
-    const [ativ, resp, alunosL, qs] = await Promise.all([
+  async function carregarDesempenho(grupo) {
+    const [ativ, resp, todos, qs, matriculas, grupos] = await Promise.all([
       ok(
         db
           .from("atividades")
-          .select("id, titulo, tipo, formato, data_limite, unidades_curriculares(numero, nome)")
+          .select("id, titulo, tipo, formato, turma_id, destinatario_aluno, data_limite, unidades_curriculares(numero, nome)")
           .eq("formato", "multipla_escolha")
           .order("data_limite"),
       ),
@@ -1904,27 +1898,32 @@
           .order("ordem")
           .order("id"),
       ),
+      Turmas.membros(), Turmas.listar(),
     ]);
+    const turma = grupos.find(t=>t.id===grupo);
+    if (grupo && !turma) throw new Error("Turma indisponível.");
+    const alunosL = grupo ? todos.filter(al=>matriculas.some(m=>m.turma_id===grupo && m.aluno_id===al.id)) : todos;
+    const ids = new Set(alunosL.map(al=>al.id));
     const atPor = Object.fromEntries(ativ.map((a) => [a.id, a]));
     const qPor = Object.fromEntries(qs.map((q) => [q.id, q]));
-    const rs = resp.filter((r) => atPor[r.atividade_id]);
+    const rs = resp.filter((r) => ids.has(r.aluno_id) && atPor[r.atividade_id] && (!grupo || !atPor[r.atividade_id].turma_id || atPor[r.atividade_id].turma_id===grupo));
     const ucDe = (a) =>
       a.unidades_curriculares
         ? `UC${a.unidades_curriculares.numero}${a.unidades_curriculares.nome ? " · " + curto(a.unidades_curriculares.nome, 34) : ""}`
         : "Sem unidade";
-    return { ativ, atPor, qs, qPor, rs, alunosL, ucDe };
+    return { ativ, atPor, qs, qPor, rs, alunosL, ucDe, turma, matriculas };
   }
 
   // Tela única de desempenho: filtros (aluno e prova) + gráficos que mudam conforme a escolha
-  async function desempenho(preAluno = "") {
+  async function desempenho(preAluno = "", grupo = "") {
     let D;
     try {
-      D = await carregarDesempenho();
+      D = await carregarDesempenho(grupo);
     } catch (e) {
       return falha(e);
     }
     const { ativ, atPor, qs, qPor, rs, alunosL, ucDe } = D;
-    const cab = `<header class="desemp-cab"><h2>Desempenho dos alunos</h2><p>Acompanhe acertos, erros e dificuldades nas provas e atividades de múltipla escolha.</p></header>`;
+    const cab = `<header class="desemp-cab"><h2>Desempenho dos alunos</h2>${D.turma ? `<p>Turma · ${esc(D.turma.nome)} — <a href="#/turmas">Ver turmas</a> · <a href="#/desempenho">Ver todos</a></p>` : ""}<p>Acompanhe acertos, erros e dificuldades nas provas e atividades de múltipla escolha.</p></header>`;
     if (!rs.length) {
       tela.innerHTML = `<div class="pagina desemp">${cab}<section class="cartao"><p class="vazio">Ainda não há respostas de provas ou atividades de múltipla escolha. Quando os alunos responderem, os gráficos aparecem aqui.</p></section></div>`;
       return;
@@ -2038,7 +2037,8 @@
       const r = rs.filter((x) => x.atividade_id === a.id);
       const valores = r.map(pctDe);
       const m = media(valores);
-      const itens = alunosL
+      const publico = alunosL.filter(al=>Turmas.inclui(a,al.id,D.matriculas));
+      const itens = publico
         .map((al) => {
           const x = respDe(al.id, a.id);
           return {
@@ -2057,11 +2057,11 @@
       }));
       return `<section class="estats">
           ${kpi("#0F7B6C", "grafico", "Média da turma", fmtPct(m), semTeste(a.titulo))}
-          ${kpi("#1F5FA8", "alunos", "Responderam", `${r.length} <small>de ${alunosL.length}</small>`, `${alunosL.length - r.length} ainda não responderam`)}
+          ${kpi("#1F5FA8", "alunos", "Responderam", `${r.length} <small>de ${publico.length}</small>`, `${publico.length - r.length} ainda não responderam`)}
           ${kpi("#D9962B", "casos", "Maior acerto", fmtPct(Math.max(...valores)), "Melhor aluno da prova")}
           ${kpi("#B3261E", "monitor", "Menor acerto", fmtPct(Math.min(...valores)), "Quem mais precisa de apoio")}
         </section>
-        ${cartao(`Todos os alunos nesta prova (${alunosL.length})`, rankAlunos(itens, m))}
+        ${cartao(`Todos os alunos nesta prova (${publico.length})`, rankAlunos(itens, m))}
         ${cartao("Acerto por questão", barrasH(linhasQ) + '<small class="dica">Quanto menor a barra, mais difícil foi a questão para a turma.</small>')}`;
     }
 
@@ -2165,7 +2165,7 @@
         ${corpo}</div>`;
       document.getElementById("f-aluno").addEventListener("change", (e) => {
         F.aluno = e.target.value;
-        history.replaceState(null, "", "#/desempenho" + (F.aluno ? "/" + F.aluno : ""));
+        history.replaceState(null, "", "#/desempenho/" + F.aluno + (grupo ? "/" + grupo : ""));
         desenhar();
       });
       document.getElementById("f-prova").addEventListener("change", (e) => {
@@ -2177,14 +2177,14 @@
         limpar.addEventListener("click", () => {
           F.aluno = "";
           F.prova = "";
-          history.replaceState(null, "", "#/desempenho");
+          history.replaceState(null, "", "#/desempenho/" + F.aluno + (grupo ? "/" + grupo : ""));
           desenhar();
         });
       montarLinhas();
       tela.querySelectorAll("[data-aluno]").forEach((b) =>
         b.addEventListener("click", () => {
           F.aluno = b.dataset.aluno;
-          history.replaceState(null, "", "#/desempenho/" + F.aluno);
+          history.replaceState(null, "", "#/desempenho/" + F.aluno + (grupo ? "/" + grupo : ""));
           desenhar();
           window.scrollTo({ top: 0, behavior: "smooth" });
         }),
@@ -2203,6 +2203,7 @@
   function rotear() {
     const [, tipo = "", id] = location.hash.split("/");
     menu(tipo);
+    if (tipo === "turmas") return Turmas.telaTurmas({tela, esc, professor:true, criarAtividade: turma => formAtividade(null,null,turma)});
     if (tipo === "pacientes") return listaPacientes();
     if (tipo === "paciente" && id) return paciente(id);
     if (tipo === "casos") return listaCasos(id);
@@ -2211,7 +2212,7 @@
     if (tipo === "uc" && id) return unidade(id);
     if (tipo === "alunos") return alunos();
     if (tipo === "desempenho")
-      return desempenho(id || "");
+      return desempenho(id || "",location.hash.split("/")[3]);
     if (tipo === "monitoramento")
       return id ? monitoramentoAtividade(id) : monitoramentoLista();
     return inicio();

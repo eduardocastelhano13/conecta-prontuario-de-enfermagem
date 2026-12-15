@@ -35,7 +35,19 @@ Uma plataforma com ambientes específicos para alunos e professores, permitindo 
 | Autenticação | Cadastro, login e controle de acesso por perfil |
 | Aluno | Painel, acompanhamento de casos e registro de atividades |
 | Professor | Painel e gerenciamento de casos clínicos (em desenvolvimento) |
+| Turmas | Criação, matrícula por código, distribuição de tarefas e acompanhamento por turma |
 | Medicamentos | Busca local em português e consultas opcionais a bases externas |
+
+## Turmas e atividades
+
+1. No painel do professor, abra **Turmas**, dê um nome à turma e clique em **Criar turma**. Compartilhe o código de 12 caracteres apenas com a turma.
+2. No painel do aluno, abra **Turmas**, informe o código e clique em **Entrar na turma**. Repetir a entrada com o mesmo código mantém uma única matrícula.
+3. No cartão da turma, clique em **Nova atividade**. O campo **Publicar para** vem preenchido com a turma. Você também pode escolher um aluno ou todos os alunos do sistema. Confira o público antes de publicar, pois ele fica fixo.
+4. Abra **Desempenho** no cartão para consultar as respostas de múltipla escolha dos integrantes. O relatório inclui provas gerais e individuais e exclui provas de outras turmas. Os envios escritos ficam em **Entregas** na atividade.
+
+Quem entrar depois também verá as atividades anteriores daquela turma. As atividades criadas antes da implantação continuam gerais. Pacientes e casos clínicos permanecem no cadastro compartilhado.
+
+Em outra instalação que já tenha o esquema do CONECTA e as notificações, aplique [turmas.sql](database/turmas.sql) uma única vez antes de atualizar os painéis. A migração guarda uma cópia das atividades e das políticas do esquema público em `conecta_interno`. Faça um backup completo do ambiente antes de migrar.
 
 ## Recuperação de senha
 

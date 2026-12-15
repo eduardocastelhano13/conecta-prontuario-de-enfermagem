@@ -12,6 +12,7 @@
   document.getElementById("sair").addEventListener("click", sair);
 
   const ICONES = {
+    turmas: '<path d="m2 9 10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v7"/>',
     inicio:
       '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     pacientes:
@@ -636,6 +637,7 @@
   function menu(rota) {
     const itens = [
       ["", "inicio", "Início"],
+      ["turmas", "turmas", "Turmas"],
       ["pacientes", "pacientes", "Pacientes"],
       ["atividades", "atividades", "Atividades"],
     ];
@@ -1428,6 +1430,7 @@
     const [, tipo = "", id] = location.hash.split("/");
     fecharMini();
     menu(tipo);
+    if (tipo === "turmas") return Turmas.telaTurmas({tela, esc});
     window.scrollTo(0, 0);
     if (tipo === "atividades") return atividadesPagina(id);
     if (tipo === "pacientes") return listaPacientes();
