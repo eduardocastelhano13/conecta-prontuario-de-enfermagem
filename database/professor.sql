@@ -2,7 +2,7 @@
 -- Execute no Supabase > SQL Editor. Confira os nomes das colunas de public.perfis (aqui: id, nome, papel).
 -- ATENÇÃO: qualquer pessoa que criar conta marcando "Professor" terá acesso total de professor.
 
--- 1) Cadastro por e-mail/RA: o papel vem da escolha feita na tela
+-- 1) Cadastro por e-mail: o papel vem da escolha feita na tela
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql security definer set search_path = public as $$

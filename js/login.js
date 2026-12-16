@@ -1,6 +1,6 @@
 // Autenticação: login, recuperação de senha e criação de conta na mesma tela.
 // O painel esquerdo nunca muda; só os formulários da direita se alternam.
-// Aluno entra com RA (vira um e-mail interno). Professor entra com e-mail e senha.
+// Aluno e professor entram com e-mail e senha.
 // Aluno e professor também podem entrar/criar conta com Google.
 // Ao criar conta, quem marca "Professor" vira professor (ver database/professor.sql).
 (() => {
@@ -16,27 +16,13 @@
   const msgLogin = falar("msg");
   const msgCadastro = falar("c-msg");
 
-  /* ---------- RA -> e-mail interno ---------- */
-  // O Supabase autentica por e-mail; aluno e professor entram com RA,
-  // que vira um e-mail interno (domínios separados evitam colisão de RAs).
-  const DOMINIOS = {
-    aluno: "alunos.conecta.app",
-    professor: "professores.conecta.app",
-  };
-  const soDigitos = (v) => v.replace(/\D/g, "");
-  const raParaEmail = (ra, tipo) => `${soDigitos(ra)}@${DOMINIOS[tipo]}`;
-
-  // O mesmo campo serve para RA (aluno) ou e-mail (professor)
-  const configurarCampo = (idCampo, tipo) => {
+  const configurarCampo = (idCampo) => {
     const campo = $(idCampo);
-    const aluno = tipo === "aluno";
-    campo.type = "text";
-    campo.inputMode = aluno ? "numeric" : "email";
-    campo.autocomplete = aluno ? "username" : "email";
-    campo.placeholder = aluno ? "Seu RA" : "Seu e-mail";
-    document.querySelector(`label[for="${idCampo}"]`).textContent = aluno
-      ? "RA"
-      : "E-mail";
+    campo.type = "email";
+    campo.inputMode = "email";
+    campo.autocomplete = "email";
+    campo.placeholder = "Seu e-mail";
+    document.querySelector(`label[for="${idCampo}"]`).textContent = "E-mail";
   };
   const tipoLogin = () =>
     document.querySelector('input[name="tipo"]:checked').value;
@@ -71,8 +57,7 @@
       return "Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.";
     if (/invalid_credentials|invalid login|credentials/i.test(t))
       return (
-        (tipo === "aluno" ? "RA" : "E-mail") +
-        " ou senha incorretos. Confira também se Aluno/Professor está correto."
+        "E-mail ou senha incorretos. Confira também se Aluno/Professor está correto."
       );
     return "Não foi possível entrar agora. Verifique sua conexão e tente de novo.";
   };
@@ -305,26 +290,9 @@
     const digitado = $("email").value.trim(),
       senha = $("senha").value;
     if (!digitado || !senha)
-      return msgLogin(
-        tipo === "aluno"
-          ? "Preencha o RA e a senha."
-          : "Preencha o e-mail e a senha.",
-        "erro",
-      );
-    let email;
-    if (tipo === "aluno") {
-      if (!soDigitos(digitado))
-        return msgLogin("Digite apenas os números do seu RA.", "erro");
-      email = raParaEmail(digitado, "aluno");
-    } else if (digitado.includes("@")) {
-      if (!EMAIL_OK.test(digitado))
-        return msgLogin("Digite um e-mail válido.", "erro");
-      email = digitado.toLowerCase();
-    } else if (soDigitos(digitado)) {
-      email = raParaEmail(digitado, "professor"); // contas antigas de professor (RA)
-    } else {
-      return msgLogin("Digite um e-mail válido.", "erro");
-    }
+      return msgLogin("Preencha o e-mail e a senha.", "erro");
+    if (!EMAIL_OK.test(digitado)) return msgLogin("Digite um e-mail válido.", "erro");
+    const email = digitado.toLowerCase();
 
     $("entrar").disabled = true;
     msgLogin("Entrando…");
@@ -416,9 +384,7 @@
 
     if (nome.length < 3)
       return msgCadastro("Digite seu nome completo.", "erro");
-    if (tipo === "aluno" && !soDigitos(digitado))
-      return msgCadastro("Digite seu RA (apenas números).", "erro");
-    if (tipo === "professor" && !EMAIL_OK.test(digitado))
+    if (!EMAIL_OK.test(digitado))
       return msgCadastro("Digite um e-mail válido.", "erro");
     if (senha.length < 8)
       return msgCadastro(
@@ -428,14 +394,8 @@
     if (senha !== confirma)
       return msgCadastro("As senhas não são iguais.", "erro");
 
-    const email =
-      tipo === "aluno"
-        ? raParaEmail(digitado, "aluno")
-        : digitado.toLowerCase();
-    const meta =
-      tipo === "aluno"
-        ? { nome, tipo, ra: soDigitos(digitado) }
-        : { nome, tipo };
+    const email = digitado.toLowerCase();
+    const meta = { nome, tipo };
 
     $("criar").disabled = true;
     msgCadastro("Criando sua conta…");
@@ -468,9 +428,7 @@
         );
       if (/registered|already/i.test(error.message))
         return msgCadastro(
-          tipo === "aluno"
-            ? "Este RA já tem conta. Volte e faça login."
-            : "Este e-mail já tem conta. Volte e faça login.",
+          "Este e-mail já tem conta. Volte e faça login.",
           "erro",
         );
       return msgCadastro(
@@ -494,9 +452,7 @@
     formCadastro.reset();
     atualizarCadastro();
     msgCadastro(
-      tipo === "aluno"
-        ? "Conta criada! Já pode fazer login com seu RA."
-        : "Conta criada! Se pedirmos, confirme pelo link enviado ao seu e-mail e depois faça login.",
+      "Confira seu e-mail e, se receber um link de confirmação, abra-o antes de fazer login.",
       "ok",
     );
   });

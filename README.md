@@ -53,6 +53,10 @@ Em outra instalação que já tenha o esquema do CONECTA e as notificações, ap
 
 ## Recuperação de senha
 
+Alunos e professores usam e-mail e senha para criar conta e entrar. Se a confirmação de e-mail estiver ativada no Supabase, é necessário abrir o link enviado antes de fazer login. O envio para pessoas fora da equipe do projeto depende da configuração de SMTP personalizado.
+
+Contas antigas criadas com RA mantêm seu endereço interno (por exemplo, `123@alunos.conecta.app`); mudar o formulário não altera o e-mail dessas contas. Para usar um endereço real e recuperar a senha por e-mail, peça à administração que atualize o endereço no Supabase Auth.
+
 Na tela de login, o botão de recuperação orienta alunos a procurar o professor e professores a procurar a coordenação. A página de recuperação por e-mail fica disponível por acesso direto. Para configurá-la, siga os passos abaixo.
 
 
