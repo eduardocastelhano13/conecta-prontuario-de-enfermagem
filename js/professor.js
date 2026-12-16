@@ -1290,16 +1290,17 @@
       ? await ok(
           db
             .from("gabaritos")
-            .select("questao_id, correta")
+            .select("questao_id, correta, explicacoes")
             .in(
               "questao_id",
               qs.map((q) => q.id),
             ),
         )
       : [];
-    const gab = {};
+    const gab = {}, explicacoes = {};
     gs.forEach((g) => {
       gab[g.questao_id] = g.correta;
+      explicacoes[g.questao_id] = g.explicacoes || [];
     });
     let contador = 0;
     const bloco = (q = {}) => {
@@ -1307,7 +1308,7 @@
         alts = q.alternativas || [];
       return `<fieldset class="questao" data-id="${q.id || ""}"><legend class="leg">Questão</legend>
         <label class="campo2"><span>Enunciado *</span><textarea name="enunciado" rows="3" required>${esc(q.enunciado)}</textarea></label>
-        <div class="alts">${[0, 1, 2, 3, 4].map((j) => `<label class="alt"><input type="radio" name="correta-${n}" value="${j}" ${gab[q.id] === j ? "checked" : ""} aria-label="Alternativa ${LETRAS[j]} é a correta"><b>${LETRAS[j]}</b><input type="text" name="alt" value="${esc(alts[j] || "")}" placeholder="Alternativa ${LETRAS[j]}${j < 2 ? " *" : ""}"></label>`).join("")}</div>
+        <div class="alts">${[0, 1, 2, 3, 4].map((j) => `<div><label class="alt"><input type="radio" name="correta-${n}" value="${j}" ${gab[q.id] === j ? "checked" : ""} aria-label="Alternativa ${LETRAS[j]} é a correta"><b>${LETRAS[j]}</b><input type="text" name="alt" value="${esc(alts[j] || "")}" placeholder="Alternativa ${LETRAS[j]}${j < 2 ? " *" : ""}"></label><label class="campo2"><span>Explicação da alternativa ${LETRAS[j]} (opcional)</span><textarea name="explicacao" rows="2">${esc((explicacoes[q.id] || [])[j] || "")}</textarea></label></div>`).join("")}</div>
         <small>Marque o círculo da alternativa correta. Preencha pelo menos 2 alternativas.</small>
         <div><button type="button" class="btn claro peq" data-remover>Remover questão</button></div></fieldset>`;
     };
@@ -1350,7 +1351,7 @@
       try {
         const dados = [...lista.querySelectorAll(".questao")].map((b, i) => {
           const preenchidas = [...b.querySelectorAll("input[name=alt]")]
-            .map((x, j) => ({ t: x.value.trim(), j }))
+            .map((x, j) => ({ t: x.value.trim(), j, explicacao: b.querySelectorAll('textarea[name=explicacao]')[j].value.trim() }))
             .filter((x) => x.t);
           const marcada = b.querySelector("input[type=radio]:checked");
           if (preenchidas.length < 2)
@@ -1368,8 +1369,9 @@
             );
           return {
             id: b.dataset.id ? Number(b.dataset.id) : null,
-            enunciado: b.querySelector("textarea").value.trim(),
+            enunciado: b.querySelector('textarea[name=enunciado]').value.trim(),
             alternativas: preenchidas.map((x) => x.t),
+            explicacoes: preenchidas.map((x) => x.explicacao),
             correta: pos,
             ordem: i,
           };
@@ -1394,7 +1396,7 @@
           await ok(
             db
               .from("gabaritos")
-              .upsert({ questao_id: qid, correta: q.correta }),
+              .upsert({ questao_id: qid, correta: q.correta, explicacoes: q.explicacoes }),
           );
         }
         d.close();

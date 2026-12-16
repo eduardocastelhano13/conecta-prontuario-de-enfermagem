@@ -1281,6 +1281,15 @@
     ]);
     const erro = [ati, mat, ent, qst, rsp].find((r) => r.error);
     if (erro) return falha(erro.error);
+    let explicacoesPorQuestao = {};
+    if (rsp.data.length) {
+      const resultado = await db.rpc("explicacoes_respostas");
+      if (!resultado.error) {
+        (resultado.data || []).forEach((item) => {
+          explicacoesPorQuestao[item.questao_id] = item.explicacoes || [];
+        });
+      }
+    }
     const matPor = {},
       entPor = {},
       qPor = {},
@@ -1328,8 +1337,10 @@
             .map((d) => {
               const q = qs.find((y) => y.id === d.q),
                 alts = q ? q.alternativas : [],
-                alt = (i) => `${LETRAS[i]}) ${esc(alts[i] || "")}`;
-              return `<li>${d.acertou ? "✅" : "❌"} ${esc(q ? q.enunciado : "Questão removida")}<br><small>Sua resposta: ${alt(d.escolhida)}${d.acertou ? "" : `<br>Resposta correta: <b>${alt(d.correta)}</b>`}</small></li>`;
+                alt = (i) => `${LETRAS[i]}) ${esc(alts[i] || "")}`,
+                exps = explicacoesPorQuestao[d.q] || [],
+                explicacao = (i) => exps[i] ? `<br>Explicação: ${esc(exps[i])}` : "";
+              return `<li>${d.acertou ? "✅" : "❌"} ${esc(q ? q.enunciado : "Questão removida")}<br><small>Sua resposta: ${alt(d.escolhida)}${explicacao(d.escolhida)}${d.acertou ? "" : `<br>Resposta correta: <b>${alt(d.correta)}</b>${explicacao(d.correta)}`}</small></li>`;
             })
             .join("")}</ol></details>`;
       };
