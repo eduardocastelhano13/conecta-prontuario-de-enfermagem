@@ -305,7 +305,7 @@ function iniciarNotificacoesConecta(db, perfil, daTurma) {
     });
     const abrirDoToast = () => {
       dispensar();
-      abrir(item);
+      if (!item.simulacao) abrir(item);
     };
     toast.addEventListener("click", (e) => {
       if (!e.target.closest("button")) abrirDoToast();
@@ -468,6 +468,20 @@ function iniciarNotificacoesConecta(db, perfil, daTurma) {
     await gerarAutomaticas();
     await carregar(true);
   };
+
+  // Link de apresentação: reproduz apenas o efeito visual, sem criar aviso no banco.
+  if (new URLSearchParams(location.search).get("simular-notificacao") === "1") {
+    window.setTimeout(() => {
+      enfileirarToast({
+        id: `simulacao-${Date.now()}`,
+        tipo: "atividade",
+        titulo: "Nova atividade",
+        mensagem: "O professor publicou uma nova atividade para sua turma.",
+        criado_em: new Date().toISOString(),
+        simulacao: true,
+      });
+    }, 1500);
+  }
 
   gerarAutomaticas()
     .then(() => carregar(false))
